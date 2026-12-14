@@ -97,6 +97,7 @@ img{display:block}
 #carttotal{padding:18px 0;font-size:15px}
 .formrow{margin:14px 0}
 .formrow label{display:block;color:#b9b1a3;font-size:11px;letter-spacing:.12em;margin-bottom:7px}
+.formrow select{display:block;width:100%;min-height:48px;padding:0 13px;font-size:16px;background:#090909;border:1px solid #403a30;color:#fff;border-radius:0}
 .formrow input{display:block;width:100%;min-height:48px;padding:0 13px;font-size:16px;background:#090909;border:1px solid #403a30;color:#fff;border-radius:0;-webkit-appearance:none;appearance:none}
 .amounts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
 .amounts button{background:#191714;color:#e9e3d8;border:1px solid #514735;min-height:52px;font-size:15px}
@@ -214,8 +215,8 @@ img{display:block}
 <div class="drawer" id="gift"><div class="panel" role="dialog" aria-modal="true" aria-label="Gift list">
 <div class="panel-head"><h2>Gift list</h2><button class="close" type="button" data-close aria-label="Close">×</button></div>
 <div id="giftform">
-<div class="eyebrow" style="margin-top:25px">Contribute</div><h2 class="big">A gift, together.</h2><p class="lead" id="giftlead">Scegli una quota per la lista regalo a cui sei stato invitato.</p>
-<div class="formrow"><label for="giftname">GIFT LIST</label><input id="giftname" placeholder="Nome della lista" maxlength="80"></div>
+<div class="eyebrow" style="margin-top:25px">Contribute</div><h2 class="big">A gift, together.</h2><p class="lead" id="giftlead">Scegli la lista a cui sei stato invitato e una quota.</p>
+<div class="formrow"><label for="giftname">GIFT LIST</label><select id="giftname"></select></div>
 <div class="formrow"><label>YOUR CONTRIBUTION</label><div class="amounts" id="amounts"></div></div>
 <div class="formrow"><label for="gname">NAME AND SURNAME</label><input id="gname" autocomplete="name" placeholder="Nome e cognome" maxlength="80"></div>
 <div class="formrow"><label for="gemail">EMAIL</label><input id="gemail" type="email" autocomplete="email" inputmode="email" placeholder="email@example.com" maxlength="120"></div>
@@ -302,13 +303,17 @@ document.querySelectorAll('.tabs').forEach(function(g){
 $('#checkout').addEventListener('click',function(){toast('Questa è una demo: il checkout reale sarà attivato dopo la configurazione dei pagamenti.')});
 /* ===== LISTA REGALO: impostazioni (compila i campi vuoti) ===== */
 var GIFT={
-  formKey:'0662605d-31d5-4142-ac10-aaf5ba7f0b1c',            /* chiave Web3Forms (arriva via email) */
+  emailService:'service_9rqxkf9',  /* EmailJS */
+  emailTemplate:'template_y7u0tep',
+  emailKey:'PXLtY2-MPm3c85QRh',     /* chiave pubblica EmailJS */
+  notifyTo:'etecchiosrl@gmail.com', /* a chi arrivano le notifiche */
   paypalLink:'https://www.paypal.biz/etecchioexclusive', /* link PayPal */
   paypalAmount:false,    /* true = aggiunge l'importo al link (/25EUR) */
   holder:'E.Tecchio Srl',             /* intestatario del conto */
   iban:'IT60X0306903487100000007913',               /* IBAN */
   bank:'',               /* nome banca (facoltativo) */
   lists:{                /* le liste le crei tu: 'codice-nel-link':'Nome della lista' */
+    'prova':'Lista di prova'
   }
 };
 var method='PayPal';
@@ -318,42 +323,56 @@ gm.addEventListener('click',function(e){
   $('#gnotice').textContent=method==='PayPal'?"Dopo l'invio potrai pagare subito con PayPal. Riceverai la conferma da PayPal.":"Dopo l'invio vedrai IBAN, intestatario e causale per fare il bonifico. Il contributo resta in attesa fino alla verifica dell'accredito.";
 });
 (function(){
+  var sel=$('#giftname'),keys=Object.keys(GIFT.lists);
+  var o=document.createElement('option');o.value='';o.textContent=keys.length?'Scegli la lista…':'Nessuna lista attiva al momento';sel.appendChild(o);
+  keys.forEach(function(k){var x=document.createElement('option');x.value=k;x.textContent=GIFT.lists[k];sel.appendChild(x)});
   var q=new URLSearchParams(location.search).get('lista');
-  if(q&&GIFT.lists[q]){var n=$('#giftname');n.value=GIFT.lists[q];n.readOnly=true;
+  if(q&&GIFT.lists[q]){sel.value=q;sel.disabled=true;
     $('#giftlead').textContent='Stai contribuendo alla lista: '+GIFT.lists[q]+'. Scegli una quota.';
     setTimeout(function(){openPanel('gift')},300);}
 })();
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function row(dl,k,v){var t=document.createElement('dt');t.textContent=k;var d=document.createElement('dd');d.textContent=v;dl.appendChild(t);dl.appendChild(d)}
 $('#contribute').addEventListener('click',function(){
-  var btn=this,list=$('#giftname').value.trim(),name=$('#gname').value.trim(),email=$('#gemail').value.trim(),phone=$('#gphone').value.trim();
+  var btn=this,sel=$('#giftname'),list=sel.value?sel.options[sel.selectedIndex].text:'',name=$('#gname').value.trim(),email=$('#gemail').value.trim(),phone=$('#gphone').value.trim();
   if($('#gbot').value)return;
-  if(!list){toast('Inserisci il nome della lista');return}
+  if(!list){toast('Scegli la lista');return}
   if(name.length<3){toast('Inserisci nome e cognome');return}
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast('Inserisci un\'email valida');return}
   if(phone.replace(/\D/g,'').length<6){toast('Inserisci il numero di telefono');return}
   if(!$('#gprivacy').checked){toast("Accetta l'informativa privacy per continuare");return}
-  if(!GIFT.formKey||(method==='PayPal'&&!GIFT.paypalLink)||(method!=='PayPal'&&(!GIFT.iban||!GIFT.holder))){toast('Questo metodo di pagamento non è ancora attivo.');return}
-  var causale='Lista '+list+' - '+name;
+  if(!GIFT.emailKey||(method==='PayPal'&&!GIFT.paypalLink)||(method!=='PayPal'&&(!GIFT.iban||!GIFT.holder))){toast('Questo metodo di pagamento non è ancora attivo.');return}
+  var causale='Regalo '+list+' - '+name;
   btn.disabled=true;btn.textContent='SENDING…';
-  fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
-    body:JSON.stringify({access_key:GIFT.formKey,subject:'Nuovo contributo - '+list+' - € '+selected,from_name:'E.T. Exclusive sito',
-      lista:list,importo:'€ '+selected,metodo:method,nome:name,email:email,telefono:phone,causale:causale,replyto:email})})
-  .then(function(r){return r.json()}).then(function(j){
-    if(!j.success)throw new Error('send');
+  var imp='€ '+selected;
+  var ownerBody=['<p><b>Nuova richiesta di contributo</b></p>','<p>Lista: '+esc(list)+'<br>Importo: '+imp+'<br>Metodo: '+method+'<br>Stato: in attesa di verifica del pagamento</p>',
+    '<p>Nome: '+esc(name)+'<br>Email: '+esc(email)+'<br>Telefono: '+esc(phone)+'<br>Causale: '+esc(causale)+'</p>'].join('');
+  var gBody='<p>Gentile '+esc(name)+',</p><p>grazie per il tuo contributo alla lista <b>'+esc(list)+'</b>. Questa email conferma la tua richiesta.</p><p>Importo: <b>'+imp+'</b><br>Metodo scelto: '+(method==='PayPal'?'PayPal':'bonifico bancario')+'</p>';
+  if(method==='PayPal'){gBody+='<p>Se non hai ancora completato il pagamento, puoi farlo qui: <a href="'+GIFT.paypalLink+'">'+GIFT.paypalLink+'</a> (importo: '+imp+').</p>'}
+  else{gBody+='<p><b>Dati per il bonifico</b><br>Intestatario: '+esc(GIFT.holder)+'<br>IBAN: '+esc(GIFT.iban)+'<br>Importo: '+imp+'<br>Causale: '+esc(causale)+'</p>'}
+  gBody+='<p>Il contributo risulterà confermato dopo la verifica del pagamento. Conserva questa email.</p><p>E.T. Exclusive</p>';
+  function mail(to,subject,html){
+    return fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({service_id:GIFT.emailService,template_id:GIFT.emailTemplate,user_id:GIFT.emailKey,
+        template_params:{to_email:to,subject_line:subject,message_html:html,reply_to:GIFT.notifyTo}})}).then(function(r){if(!r.ok)throw new Error('send');return true});
+  }
+  mail(GIFT.notifyTo,'Nuovo contributo - '+list+' - '+imp,ownerBody)
+  .then(function(){return mail(email,'Conferma contributo - '+list,gBody).catch(function(){return false})})
+  .then(function(){
     var box=$('#giftresult');box.textContent='';box.className='gres';
     var h=document.createElement('h3');h.textContent='Grazie, '+name.split(' ')[0]+'.';box.appendChild(h);
     var p=document.createElement('p');box.appendChild(p);
     if(method==='PayPal'){
-      p.textContent='Abbiamo ricevuto la tua richiesta di contribuire con € '+selected+'. Completa ora il pagamento con PayPal'+(GIFT.paypalAmount?'.':' e inserisci l\'importo di € '+selected+'.');;
+      p.textContent='Abbiamo ricevuto la tua richiesta di contribuire con € '+selected+'. Completa ora il pagamento con PayPal'+(GIFT.paypalAmount?'.':' e inserisci l\'importo di € '+selected+'.');
       if(GIFT.paypalLink){var a=document.createElement('a');a.className='btn';a.target='_blank';a.rel='noopener';
         a.href=GIFT.paypalLink+(GIFT.paypalAmount?'/'+selected+'EUR':'');a.textContent=GIFT.paypalAmount?'PAY € '+selected+' WITH PAYPAL':'GO TO PAYPAL';box.appendChild(a)}
     }else{
       p.textContent='Abbiamo ricevuto la tua richiesta. Per completare il contributo di € '+selected+' fai un bonifico con questi dati. Indica la causale esatta.';
       var dl=document.createElement('dl');
       row(dl,'INTESTATARIO',GIFT.holder);row(dl,'IBAN',GIFT.iban);if(GIFT.bank)row(dl,'BANCA',GIFT.bank);
-      row(dl,'IMPORTO','€ '+selected);row(dl,'CAUSALE',causale);box.appendChild(dl);
+      row(dl,'IMPORTO',imp);row(dl,'CAUSALE',causale);box.appendChild(dl);
     }
-    var n=document.createElement('p');n.textContent='Il contributo risulterà confermato dopo la verifica del pagamento.';box.appendChild(n);
+    var n=document.createElement('p');n.textContent="Ti abbiamo inviato un'email di conferma a "+email+". Il contributo risulterà confermato dopo la verifica del pagamento.";box.appendChild(n);
     $('#giftform').hidden=true;box.hidden=false;
   }).catch(function(){toast('Invio non riuscito. Riprova tra poco.')})
   .then(function(){btn.disabled=false;btn.textContent='ADD CONTRIBUTION'});
