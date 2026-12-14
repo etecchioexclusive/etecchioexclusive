@@ -313,7 +313,7 @@ var GIFT={
   iban:'IT60X0306903487100000007913',               /* IBAN */
   bank:'',               /* nome banca (facoltativo) */
   lists:{                /* le liste le crei tu: 'codice-nel-link':'Nome della lista' */
-    'prova':'Lista di prova'
+    'antonio-50':'50 anni Antonio'
   }
 };
 var method='PayPal';
@@ -347,10 +347,17 @@ $('#contribute').addEventListener('click',function(){
   var imp='€ '+selected;
   var ownerBody=['<p><b>Nuova richiesta di contributo</b></p>','<p>Lista: '+esc(list)+'<br>Importo: '+imp+'<br>Metodo: '+method+'<br>Stato: in attesa di verifica del pagamento</p>',
     '<p>Nome: '+esc(name)+'<br>Email: '+esc(email)+'<br>Telefono: '+esc(phone)+'<br>Causale: '+esc(causale)+'</p>'].join('');
-  var gBody='<p>Gentile '+esc(name)+',</p><p>grazie per il tuo contributo alla lista <b>'+esc(list)+'</b>. Questa email conferma la tua richiesta.</p><p>Importo: <b>'+imp+'</b><br>Metodo scelto: '+(method==='PayPal'?'PayPal':'bonifico bancario')+'</p>';
-  if(method==='PayPal'){gBody+='<p>Se non hai ancora completato il pagamento, puoi farlo qui: <a href="'+GIFT.paypalLink+'">'+GIFT.paypalLink+'</a> (importo: '+imp+').</p>'}
+  var q='<p style="margin:14px 0 2px"><b>',qe='</b></p><p style="margin:0">';
+  var gBody='<p>Gentile '+esc(name)+',</p><p>ti ringraziamo per aver partecipato alla lista <b>'+esc(list)+'</b> e per aver scelto di festeggiare insieme a noi questa occasione speciale.</p>'
+    +'<p>Riepilogo della tua richiesta:<br>Lista: '+esc(list)+'<br>Importo: <b>'+imp+'</b><br>Metodo scelto: '+(method==='PayPal'?'PayPal':'bonifico bancario')+'</p>';
+  if(method==='PayPal'){gBody+='<p><b>Per completare il pagamento</b><br>Clicca qui: <a href="'+GIFT.paypalLink+'">'+GIFT.paypalLink+'</a><br>Inserisci l\'importo di '+imp+' e conferma il pagamento.</p>'}
   else{gBody+='<p><b>Dati per il bonifico</b><br>Intestatario: '+esc(GIFT.holder)+'<br>IBAN: '+esc(GIFT.iban)+'<br>Importo: '+imp+'<br>Causale: '+esc(causale)+'</p>'}
-  gBody+='<p>Il contributo risulterà confermato dopo la verifica del pagamento. Conserva questa email.</p><p>E.T. Exclusive</p>';
+  gBody+='<hr style="border:0;border-top:1px solid #ddd;margin:20px 0"><p><b>Domande frequenti</b></p>'
+    +q+'Quando il mio contributo risulta confermato?'+qe+'Dopo la verifica del pagamento da parte nostra. Per il bonifico può richiedere qualche giorno lavorativo.</p>'
+    +q+'Ho già pagato, devo fare altro?'+qe+'No. Conserva questa email come riepilogo: non serve inviare altro.</p>'
+    +q+'Non ho completato il pagamento, posso farlo più tardi?'+qe+'Certo. Usa i dati qui sopra quando vuoi, e ricordati di indicare la causale esatta.</p>'
+    +q+'Ho sbagliato importo o ho un problema, a chi scrivo?'+qe+'Scrivici a <a href="mailto:'+GIFT.notifyTo+'">'+GIFT.notifyTo+'</a> indicando nome e lista, e ti aiutiamo subito.</p>'
+    +'<p style="margin-top:22px">Grazie ancora,<br>E.T. Exclusive</p>';
   function mail(to,subject,html){
     return fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({service_id:GIFT.emailService,template_id:GIFT.emailTemplate,user_id:GIFT.emailKey,
@@ -373,6 +380,7 @@ $('#contribute').addEventListener('click',function(){
       row(dl,'IMPORTO',imp);row(dl,'CAUSALE',causale);box.appendChild(dl);
     }
     var n=document.createElement('p');n.textContent="Ti abbiamo inviato un'email di conferma a "+email+". Il contributo risulterà confermato dopo la verifica del pagamento.";box.appendChild(n);
+    var sp=document.createElement('p');sp.style.color='#c7b18b';sp.textContent="Non la trovi? Controlla la cartella Spam o Posta indesiderata e, se la vedi lì, segnala che non è spam.";box.appendChild(sp);
     $('#giftform').hidden=true;box.hidden=false;
   }).catch(function(){toast('Invio non riuscito. Riprova tra poco.')})
   .then(function(){btn.disabled=false;btn.textContent='ADD CONTRIBUTION'});
